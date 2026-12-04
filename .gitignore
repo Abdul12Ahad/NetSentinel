@@ -15,4 +15,4 @@
 # Build output
 build/
 
-build.bat
+.build.bat
