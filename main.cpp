@@ -8,15 +8,18 @@
 #include <cstdio>
 #include <cstdlib>
 
+#include "packet.h"
+
 #include<iostream>
 using namespace std;
 
 static void onPacket(u_char* user, const pcap_pkthdr* header, const u_char* bytes)
 {
     (void)user;
-    (void)bytes; 
-
-    printf("Got a packet : %u bytes\n", header->caplen);
+    Parsed p;
+    if (!parsePacket(bytes, header->caplen, p)) 
+        return; 
+    printf("%s\n", describe(p).c_str());
 }
 
 int main(int argc, char** argv)
@@ -92,7 +95,7 @@ int main(int argc, char** argv)
 
     int result = pcap_loop(
         handle,
-        20,
+        200,
         onPacket,
         nullptr
     );
