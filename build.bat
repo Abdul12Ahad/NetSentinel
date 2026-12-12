@@ -1,0 +1,1 @@
+cl /EHsc /std:c++17 /W4 /I C:\Users\abdul\Downloads\npcap-sdk-1.17\Include main.cpp /Fe:guardian.exe /link /LIBPATH:C:\Users\abdul\Downloads\npcap-sdk-1.17\Lib wpcap.lib Packet.lib
