@@ -9,10 +9,15 @@
 *.pdb
 *.ilk
 
+# Generated PCAP test captures
+*.pcap
+
+# Python cache
+__pycache__/
+*.pyc
+
 # Visual Studio files
 .vs/
 
 # Build output
 build/
-
-.build.bat

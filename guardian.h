@@ -68,6 +68,9 @@ public:
         kindCount_[static_cast<int>(p.kind)]++;
 
         trackDevice(p, ts);
+
+        if (p.kind == Kind::Arp)
+            checkArp(p, ts); 
     }
 
     const std::vector<Alert>& alerts() const {
@@ -143,9 +146,17 @@ private:
         const std::string& ip =
             (p.kind == Kind::Arp) ? p.arpSenderIp : p.srcIp;
 
+        auto claimed = arpTable_.find(ip);
+
+        bool stolen = (
+            claimed != arpTable_.end() &&
+            claimed->second != p.srcMac
+        );
+
         if (!ip.empty() &&
             ip != "0.0.0.0" &&
-            isPrivateIp(ip)) {
+            isPrivateIp(ip) &&
+            !stolen) {
 
             d.ip = ip;
         }
@@ -170,6 +181,39 @@ private:
         }
     }
 
+    // ================= Stage 5: ARP spoofing =================
+
+void checkArp(const Parsed& p, double ts) {
+
+    if (p.arpSenderIp == "0.0.0.0")
+        return;  // Ignore ARP probes
+
+    auto it = arpTable_.find(p.arpSenderIp);
+
+    if (it == arpTable_.end()) {
+
+        arpTable_[p.arpSenderIp] = p.arpSenderMac;
+
+        return;
+    }
+
+    if (it->second == p.arpSenderMac)
+        return;  // Same MAC: no problem
+
+    std::string oldMac = it->second;
+
+    if (cooldownOk("arp:" + p.arpSenderIp, ts)) {
+
+        raise(
+            Severity::High,
+            "ARP spoofing",
+            p.arpSenderIp + " was at " +
+            oldMac + " but " +
+            p.arpSenderMac + " now claims it",
+            ts
+        );
+    }
+}
 
     // ================= helpers =================
 
@@ -292,6 +336,8 @@ private:
     };
 
     std::map<std::string, Device> devices_;
+
+    std::map<std::string, std::string> arpTable_;
 
     std::map<std::string, double> lastAlert_;
 
